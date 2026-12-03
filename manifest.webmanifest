@@ -1,0 +1,16 @@
+{
+  "id": "./",
+  "name": "Deriv M1 Signal Scanner",
+  "short_name": "M1 Scanner",
+  "description": "Deriv M1 candle-এ ছয়টি signal setup পর্যবেক্ষণ করে।",
+  "lang": "bn",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#07101c",
+  "theme_color": "#08111f",
+  "icons": [
+    { "src": "./icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

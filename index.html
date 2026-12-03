@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="bn">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#08111f">
+  <meta name="description" content="Deriv public M1 market data থেকে ৬টি candle pattern পর্যবেক্ষণকারী signal scanner।">
+  <link rel="manifest" href="manifest.webmanifest">
+  <title>M1 Signal Scanner</title>
+  <style>
+    :root{color-scheme:dark;--bg:#07101c;--panel:#101c2b;--panel2:#142337;--line:#23364d;--muted:#9aadc4;--text:#eef5ff;--cyan:#6ee7ee;--green:#32d296;--red:#ff7186;--amber:#ffd166}
+    *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#142c43 0,#07101c 55%);color:var(--text);font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;min-height:100vh}
+    .wrap{width:min(900px,100%);margin:auto;padding:20px 16px calc(34px + env(safe-area-inset-bottom))}.top{display:flex;justify-content:space-between;gap:12px;align-items:center;margin:8px 0 18px}.brand{display:flex;gap:12px;align-items:center}.logo{height:44px;width:44px;border-radius:14px;background:linear-gradient(140deg,#49dbe0,#297bff);display:grid;place-items:center;font-weight:900;color:#062130;font-size:17px;box-shadow:0 8px 25px #2fa5cb44}.brand h1{font-size:20px;line-height:1.2;margin:0}.brand p{color:var(--muted);font-size:12px;margin:4px 0 0}.badge{white-space:nowrap;border:1px solid var(--line);border-radius:999px;padding:7px 10px;color:var(--muted);font-size:12px;background:#0c1826}.badge.on{color:var(--green);border-color:#1e775d;background:#0b251f}.badge.err{color:var(--red);border-color:#7b3542;background:#2a131b}
+    .panel{background:linear-gradient(150deg,#132237,#0d1928);border:1px solid var(--line);border-radius:20px;padding:16px;margin:12px 0;box-shadow:0 16px 40px #0002}.panel h2{font-size:15px;margin:0 0 12px}.sub{color:var(--muted);font-size:12px}.row{display:flex;flex-wrap:wrap;gap:9px;align-items:center}.pair-list{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.pair-pill{display:flex;align-items:center;gap:7px;padding:8px 10px;border:1px solid var(--line);background:#0c1826;border-radius:999px;font-size:13px}.pair-pill input{accent-color:var(--cyan);width:15px;height:15px;margin:0}.btn{border:0;border-radius:12px;padding:12px 16px;font:700 14px system-ui;cursor:pointer}.btn.primary{background:linear-gradient(110deg,#5ee5dc,#4aa9ff);color:#061522}.btn.secondary{background:#1a2b40;border:1px solid var(--line);color:var(--text)}.btn:disabled{opacity:.5;cursor:default}.note{color:#b7c7d9;font-size:12px;margin:12px 0 0}.danger{color:#ffd7a4}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}.pair-card{border:1px solid var(--line);border-radius:16px;padding:13px;background:#0b1725;min-height:104px}.pair-head{display:flex;justify-content:space-between;align-items:center;gap:8px}.pair-name{font-weight:800;letter-spacing:.3px}.trend{font-size:11px;border-radius:999px;padding:4px 8px;background:#202e3e;color:var(--muted)}.trend.up{color:var(--green);background:#0d3027}.trend.down{color:var(--red);background:#341a24}.metric{color:var(--muted);font-size:12px;margin-top:7px}.signal{margin-top:10px;padding:9px 10px;border-radius:11px;font-weight:800;font-size:13px;background:#132236;border:1px solid var(--line)}.signal.call{color:var(--green);border-color:#256b56}.signal.put{color:var(--red);border-color:#7c3745}.signal.wait{color:var(--muted);font-weight:600}.events{display:grid;gap:8px;max-height:390px;overflow:auto}.event{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);background:#0b1725;border-radius:13px;padding:10px}.event-dir{font-weight:900;min-width:48px}.event-dir.call{color:var(--green)}.event-dir.put{color:var(--red)}.event-main{min-width:0}.event-title{font-size:13px;font-weight:700}.event-meta{font-size:11px;color:var(--muted);margin-top:3px}.empty{padding:18px;border:1px dashed var(--line);border-radius:14px;text-align:center;color:var(--muted);font-size:13px}.foot{font-size:11px;color:#8296ad;text-align:center;padding:8px 12px 0}.online-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:currentColor;margin-right:5px}
+    @media(max-width:520px){.wrap{padding:14px 12px calc(28px + env(safe-area-inset-bottom))}.panel{padding:14px;border-radius:17px}.brand h1{font-size:18px}.top{align-items:flex-start}.row.actions .btn{flex:1}.pair-card{min-height:98px}}
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header class="top">
+      <div class="brand"><div class="logo">M1</div><div><h1>Signal Scanner</h1><p>Deriv M1 · ৬টি candle setup</p></div></div>
+      <div id="connection" class="badge"><span class="online-dot"></span>বন্ধ</div>
+    </header>
+
+    <section class="panel">
+      <h2>কোন pair দেখবে?</h2>
+      <div class="pair-list" id="pairList"></div>
+      <div class="row actions"><button id="startBtn" class="btn primary">স্ক্যান শুরু</button><button id="stopBtn" class="btn secondary" disabled>থামাও</button></div>
+      <p class="note">M1 candle বন্ধ হওয়ার পরেই setup যাচাই হবে। Signal এলে pair, দিক ও setup দেখাবে। Quotex-এ trade নিজে দিতে হবে।</p>
+    </section>
+
+    <section class="panel">
+      <div class="row" style="justify-content:space-between"><h2 style="margin:0">বাজারের অবস্থা</h2><span id="updated" class="sub">এখনো data আসেনি</span></div>
+      <div id="cards" class="grid" style="margin-top:12px"></div>
+    </section>
+
+    <section class="panel">
+      <div class="row" style="justify-content:space-between"><h2 style="margin:0">সাম্প্রতিক signal</h2><button id="clearBtn" class="btn secondary" style="padding:7px 10px;font-size:12px">মুছুন</button></div>
+      <div id="events" class="events" style="margin-top:12px"></div>
+    </section>
+    <p class="foot">শুধু market-data signal · জয়ের নিশ্চয়তা নেই · Deriv ও Quotex-এর price আলাদা হতে পারে।</p>
+  </main>
+<script>
+(() => {
+  'use strict';
+  const API='wss://api.derivws.com/trading/v1/options/ws/public';
+  const PAIRS=['EURUSD','GBPUSD','GBPJPY','CHFJPY','CADJPY','GBPAUD','USDJPY','AUDCAD'];
+  const state={ws:null,active:false,req:10,marketSymbols:[],byPair:new Map(),wake:null,reconnect:null};
+  const $=id=>document.getElementById(id);
+  const pairList=$('pairList'),cards=$('cards'),events=$('events');
+  const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+  function selectedPairs(){return [...pairList.querySelectorAll('input:checked')].map(x=>x.value)}
+  PAIRS.forEach((p,i)=>{const lab=document.createElement('label');lab.className='pair-pill';lab.innerHTML=`<input type="checkbox" value="${p}" ${i<4?'checked':''}><span>${p.slice(0,3)}/${p.slice(3)}</span>`;pairList.appendChild(lab)});
+  function setStatus(text,kind=''){const b=$('connection');b.className='badge '+kind;b.innerHTML=`<span class="online-dot"></span>${esc(text)}`}
+  function dhakaTime(epoch){return new Intl.DateTimeFormat('bn-BD',{timeZone:'Asia/Dhaka',hour:'2-digit',minute:'2-digit',day:'2-digit',month:'short'}).format(new Date(epoch*1000))}
+  function renderCards(){
+    const chosen=selectedPairs();
+    if(!chosen.length){cards.innerHTML='<div class="empty">কমপক্ষে একটি pair বেছে নাও।</div>';return}
+    cards.innerHTML=chosen.map(p=>{
+      const s=state.byPair.get(p)||{};const trend=s.trend||'ডেটার অপেক্ষায়';const trendClass=s.trend==='উর্ধ্বমুখী'?'up':s.trend==='নিম্নমুখী'?'down':'';
+      const rsi=s.rsi==null?'—':s.rsi.toFixed(1);const close=s.close==null?'—':s.close;
+      return `<article class="pair-card"><div class="pair-head"><span class="pair-name">${p.slice(0,3)}/${p.slice(3)}</span><span class="trend ${trendClass}">${esc(trend)}</span></div><div class="metric">শেষ close: ${esc(close)} · RSI7: ${rsi} · candle: ${s.epoch?dhakaTime(s.epoch):'—'}</div><div class="signal wait">${esc(s.note||'২৪০টি candle লোড হচ্ছে')}</div></article>`;
+    }).join('');
+  }
+  pairList.addEventListener('change',()=>{renderCards();if(state.active){stop();setTimeout(connect,250)}});
+  function loadEvents(){try{return JSON.parse(localStorage.getItem('m1signals')||'[]')}catch(_){return []}}
+  function saveEvent(item){const list=loadEvents();list.unshift(item);localStorage.setItem('m1signals',JSON.stringify(list.slice(0,80)));renderEvents()}
+  function renderEvents(){const list=loadEvents();events.innerHTML=list.length?list.map(x=>`<div class="event"><div class="event-dir ${x.dir==='CALL'?'call':'put'}">${x.dir}</div><div class="event-main"><div class="event-title">${esc(x.pair.slice(0,3)+'/'+x.pair.slice(3))} · ${esc(x.setup)}</div><div class="event-meta">${esc(x.time)} Dhaka · পরের candle expiry ১ মিনিট</div></div></div>`).join(''):'<div class="empty">এখনো signal নেই। স্ক্যান শুরু করলে এখানে দেখা যাবে।</div>'}
+  $('clearBtn').onclick=()=>{localStorage.removeItem('m1signals');renderEvents()};renderCards();renderEvents();
+
+  function ema(a,n){if(!a.length)return[];const out=new Array(a.length);const k=2/(n+1);out[0]=a[0];for(let i=1;i<a.length;i++)out[i]=a[i]*k+out[i-1]*(1-k);return out}
+  function rsi(c,n){const d=c.map((v,i)=>i? v-c[i-1]:0),up=d.map(v=>Math.max(v,0)),dn=d.map(v=>Math.max(-v,0));const au=ema(up,n),ad=ema(dn,n);return au.map((v,i)=>100-100/(1+v/(ad[i]===0?1e-9:ad[i])))}
+  function atr(h,l,c,n=14){const tr=h.map((v,i)=>i===0?v-l[i]:Math.max(v-l[i],Math.abs(v-c[i-1]),Math.abs(l[i]-c[i-1])));return ema(tr,n)}
+  function bb(c,n=20,k=2){if(c.length<n)return null;const w=c.slice(-n),m=w.reduce((a,b)=>a+b,0)/n,sd=Math.sqrt(w.reduce((a,b)=>a+(b-m)**2,0)/n);return{up:m+k*sd,down:m-k*sd}}
+  function detect(bars){
+    if(bars.length<220)return null;
+    const o=bars.map(x=>x.open),h=bars.map(x=>x.high),l=bars.map(x=>x.low),c=bars.map(x=>x.close),n=c.length;
+    const e20=ema(c,20),e50=ema(c,50),e100=ema(c,100),e200=ema(c,200),r7=rsi(c,7),r14=rsi(c,14),at=atr(h,l,c,14);
+    const prev20=bb(c.slice(0,-1),20,2),b20=bb(c,20,2),b22=bb(c,20,2.2);
+    const bull=c[n-1]>o[n-1]&&c[n-2]<o[n-2]&&c[n-1]>o[n-2]&&o[n-1]<=c[n-2];
+    const bear=c[n-1]<o[n-1]&&c[n-2]>o[n-2]&&c[n-1]<o[n-2]&&o[n-1]>=c[n-2];
+    const rng=h[n-1]-l[n-1],body=Math.abs(c[n-1]-o[n-1]),lw=Math.min(o[n-1],c[n-1])-l[n-1],uw=h[n-1]-Math.max(o[n-1],c[n-1]);
+    const emit=(dir,setup)=>({dir,setup,epoch:bars[n-1].epoch});
+    // 1) Engulfing + previous Bollinger(2.0) + EMA50 + RSI14
+    if(bull&&l[n-2]<=prev20.down&&r14[n-1]<=45&&c[n-1]>e50[n-1])return emit('CALL','Engulf + BB2.0 + EMA50 + RSI14');
+    if(bear&&h[n-2]>=prev20.up&&r14[n-1]>=55&&c[n-1]<e50[n-1])return emit('PUT','Engulf + BB2.0 + EMA50 + RSI14');
+    if(rng>0){
+      // 2) Pinbar + Bollinger(2.2) + EMA50 + RSI7
+      if(l[n-1]<=b22.down&&lw>=.55*rng&&body<=.28*rng&&r7[n-1]<=32&&c[n-1]>e50[n-1])return emit('CALL','Pinbar + BB2.2 + EMA50 + RSI7');
+      if(h[n-1]>=b22.up&&uw>=.55*rng&&body<=.28*rng&&r7[n-1]>=68&&c[n-1]<e50[n-1])return emit('PUT','Pinbar + BB2.2 + EMA50 + RSI7');
+      // 4) ATR spike + EMA200 + RSI7 + wick rejection
+      if(at[n-1]>0){
+        if(rng>=2*at[n-1]&&c[n-1]<o[n-1]&&r7[n-1]<=22&&lw>=.35*rng&&c[n-1]>e200[n-1])return emit('CALL','ATR spike 2x + EMA200 + RSI7');
+        if(rng>=2*at[n-1]&&c[n-1]>o[n-1]&&r7[n-1]>=78&&uw>=.35*rng&&c[n-1]<e200[n-1])return emit('PUT','ATR spike 2x + EMA200 + RSI7');
+      }
+      // 5) Bollinger(2.2) + RSI7 + wick rejection
+      if(c[n-1]<b22.down&&r7[n-1]<=22&&lw>=.30*rng)return emit('CALL','BB2.2 + RSI7 + lower-wick rejection');
+      if(c[n-1]>b22.up&&r7[n-1]>=78&&uw>=.30*rng)return emit('PUT','BB2.2 + RSI7 + upper-wick rejection');
+    }
+    // 3) EMA20 distance >=2.2 ATR + EMA200 + RSI7
+    if(at[n-1]>0){const dist=(c[n-1]-e20[n-1])/at[n-1];if(dist<=-2.2&&c[n-1]>o[n-1]&&c[n-1]>e200[n-1]&&r7[n-1]<=35)return emit('CALL','EMA20 distance 2.2 ATR + EMA200 + RSI7');if(dist>=2.2&&c[n-1]<o[n-1]&&c[n-1]<e200[n-1]&&r7[n-1]>=65)return emit('PUT','EMA20 distance 2.2 ATR + EMA200 + RSI7')}
+    // 6) Three-candle exhaustion + Bollinger(2.0) + EMA200
+    if(c[n-3]<o[n-3]&&c[n-2]<o[n-2]&&c[n-1]<o[n-1]&&c[n-1]<=b20.down&&r7[n-1]<=25&&c[n-1]>e200[n-1])return emit('CALL','3-candle exhaustion + BB2.0 + EMA200');
+    if(c[n-3]>o[n-3]&&c[n-2]>o[n-2]&&c[n-1]>o[n-1]&&c[n-1]>=b20.up&&r7[n-1]>=75&&c[n-1]<e200[n-1])return emit('PUT','3-candle exhaustion + BB2.0 + EMA200');
+    return null;
+  }
+  function normalizeBar(x){const epoch=Number(x.epoch??x.open_time??x.time);if(!Number.isFinite(epoch))return null;const bar={epoch,open:Number(x.open),high:Number(x.high),low:Number(x.low),close:Number(x.close)};return Object.values(bar).every(Number.isFinite)?bar:null}
+  function normalPair(s){return String(s||'').toUpperCase().replace(/^FRX/,'').replace(/[^A-Z]/g,'')}
+  function symbolFor(pair){const hit=state.marketSymbols.find(x=>normalPair(x.underlying_symbol||x.symbol||x.display_name||x.underlying_symbol_name)===pair);return hit&&(hit.underlying_symbol||hit.symbol)||null}
+  function fromMessage(m){const sym=m.ohlc?.symbol||m.echo_req?.ticks_history||m.echo_req?.symbol||'';const p=normalPair(sym);return PAIRS.find(x=>x===p)||null}
+  function applyBar(pair,bar,isHistory=false){
+    if(!bar)return;let s=state.byPair.get(pair);if(!s){s={bars:[],seen:new Set()};state.byPair.set(pair,s)}
+    if(isHistory){s.bars=bar.slice().sort((a,b)=>a.epoch-b.epoch).slice(-240);s.lastEpoch=s.bars.at(-1)?.epoch||0;s.note=s.bars.length>=220?'ডেটা প্রস্তুত · বন্ধ candle-এর অপেক্ষায়':`${s.bars.length}/220 candle`;return}
+    const i=s.bars.findIndex(x=>x.epoch===bar.epoch);
+    if(i>=0){s.bars[i]=bar;return}
+    if(s.bars.length&&bar.epoch>s.bars.at(-1).epoch){
+      const closed=s.bars.at(-1);if(!s.seen.has(closed.epoch)){s.seen.add(closed.epoch);if(s.bars.length>=220){const sig=detect(s.bars);const closes=s.bars.map(x=>x.close),e9=ema(closes,9).at(-1),e21=ema(closes,21).at(-1),rv=rsi(closes,7).at(-1);s.trend=closes.at(-1)>e9&&e9>e21?'উর্ধ্বমুখী':closes.at(-1)<e9&&e9<e21?'নিম্নমুখী':'মিশ্র';s.rsi=rv;s.close=closes.at(-1).toPrecision(6);s.epoch=closed.epoch;
+          if(sig){s.note=`${sig.dir==='CALL'?'CALL':'PUT'} · ${sig.setup}`;saveEvent({pair,dir:sig.dir,setup:sig.setup,time:dhakaTime(sig.epoch+60)});if('vibrate'in navigator)navigator.vibrate?.([80,40,80])}else s.note='কোনো setup মেলেনি';
+        }}
+      s.bars.push(bar);s.bars=s.bars.slice(-240);s.lastEpoch=bar.epoch;
+    }
+  }
+  function send(obj){if(state.ws?.readyState===WebSocket.OPEN)state.ws.send(JSON.stringify({...obj,req_id:++state.req}))}
+  function connect(){
+    if(state.active)return;const chosen=selectedPairs();if(!chosen.length){setStatus('pair বেছে নাও','err');return}
+    state.active=true;$('startBtn').disabled=true;$('stopBtn').disabled=false;setStatus('সংযোগ হচ্ছে…');
+    try{state.ws=new WebSocket(API)}catch(e){fail(e.message);return}
+    state.ws.onopen=()=>{setStatus('symbol খুঁজছি…','on');send({active_symbols:'brief'})};
+    state.ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(_){return}if(m.error){setStatus('API error','err');return}
+      if(m.msg_type==='active_symbols'){state.marketSymbols=m.active_symbols||[];for(const p of selectedPairs()){const sym=symbolFor(p);if(!sym){const s=state.byPair.get(p)||{};s.note='Deriv-এ এই pair active নয়';state.byPair.set(p,s);continue}const s=state.byPair.get(p)||{bars:[],seen:new Set()};s.symbol=sym;state.byPair.set(p,s);send({ticks_history:sym,count:240,end:'latest',style:'candles',granularity:60,subscribe:1})}setStatus('Deriv সংযুক্ত','on');renderCards();return}
+      const p=fromMessage(m);if(!p)return;
+      if(m.msg_type==='candles'&&Array.isArray(m.candles)){applyBar(p,m.candles.map(normalizeBar).filter(Boolean),true);$('updated').textContent=`সর্বশেষ update ${new Intl.DateTimeFormat('bn-BD',{timeZone:'Asia/Dhaka',hour:'2-digit',minute:'2-digit',second:'2-digit'}).format(new Date())}`;renderCards();return}
+      if(m.msg_type==='ohlc'&&m.ohlc){applyBar(p,normalizeBar(m.ohlc));$('updated').textContent=`সর্বশেষ update ${new Intl.DateTimeFormat('bn-BD',{timeZone:'Asia/Dhaka',hour:'2-digit',minute:'2-digit',second:'2-digit'}).format(new Date())}`;renderCards()}
+    };
+    state.ws.onerror=()=>setStatus('সংযোগে সমস্যা','err');
+    state.ws.onclose=()=>{if(state.active){setStatus('আবার সংযোগ হচ্ছে…','err');clearTimeout(state.reconnect);state.reconnect=setTimeout(()=>{state.active=false;connect()},3000)}else setStatus('বন্ধ')};
+    if('wakeLock'in navigator)navigator.wakeLock.request('screen').then(x=>state.wake=x).catch(()=>{});
+  }
+  function fail(msg){state.active=false;$('startBtn').disabled=false;$('stopBtn').disabled=true;setStatus('শুরু করা যায়নি','err');console.error(msg)}
+  function stop(){state.active=false;clearTimeout(state.reconnect);try{state.ws?.close()}catch(_){}state.ws=null;state.wake?.release?.();state.wake=null;$('startBtn').disabled=false;$('stopBtn').disabled=true;setStatus('বন্ধ')}
+  $('startBtn').onclick=connect;$('stopBtn').onclick=stop;window.addEventListener('beforeunload',stop);
+  if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+})();
+</script>
+</body>
+</html>
