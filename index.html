@@ -68,8 +68,8 @@
     }).join('');
   }
   pairList.addEventListener('change',()=>{renderCards();if(state.active){stop();setTimeout(connect,250)}});
-  const STORAGE_KEY='m1signals-v2';
-  const COUNTS_KEY='m1signal-counts-v2';
+  const STORAGE_KEY='m1signals-v3';
+  const COUNTS_KEY='m1signal-counts-v3';
   function loadEvents(){try{const a=JSON.parse(localStorage.getItem(STORAGE_KEY)||'[]');return Array.isArray(a)?a:[]}catch(_){return []}}
   function persistEvents(list){localStorage.setItem(STORAGE_KEY,JSON.stringify(list.slice(0,200)))}
   function loadCounts(){try{return JSON.parse(localStorage.getItem(COUNTS_KEY)||'{}')}catch(_){return {}}}
@@ -119,7 +119,7 @@
     if(c[n-3]>o[n-3]&&c[n-2]>o[n-2]&&c[n-1]>o[n-1]&&c[n-1]>=b20.up&&r7[n-1]>=75&&c[n-1]<e200[n-1])return emit('PUT','3-candle exhaustion + BB2.0 + EMA200');
     return null;
   }
-  function normalizeBar(x){const epoch=Number(x.epoch??x.open_time??x.time);if(!Number.isFinite(epoch))return null;const bar={epoch,open:Number(x.open),high:Number(x.high),low:Number(x.low),close:Number(x.close)};return Object.values(bar).every(Number.isFinite)?bar:null}
+  function normalizeBar(x){const epoch=Number(x.open_time??x.time??x.epoch);if(!Number.isFinite(epoch))return null;const bar={epoch,open:Number(x.open),high:Number(x.high),low:Number(x.low),close:Number(x.close)};return Object.values(bar).every(Number.isFinite)?bar:null}
   function normalPair(s){return String(s||'').toUpperCase().replace(/^FRX/,'').replace(/[^A-Z]/g,'')}
   function symbolFor(pair){const hit=state.marketSymbols.find(x=>normalPair(x.underlying_symbol||x.symbol||x.display_name||x.underlying_symbol_name)===pair);return hit&&(hit.underlying_symbol||hit.symbol)||null}
   function fromMessage(m){const sym=m.ohlc?.symbol||m.echo_req?.ticks_history||m.echo_req?.symbol||'';const p=normalPair(sym);return PAIRS.find(x=>x===p)||null}
